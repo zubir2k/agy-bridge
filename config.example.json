@@ -1,0 +1,6 @@
+{
+  "port": 8766,
+  "host": "0.0.0.0",
+  "token": "change-me-to-a-long-random-secret",
+  "defaultModel": "flash_lite"
+}

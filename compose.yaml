@@ -1,0 +1,15 @@
+services:
+  agy-bridge:
+    image: ghcr.io/zubir2k/agy-bridge:latest
+    container_name: agy-bridge
+    restart: unless-stopped
+    ports:
+      - "8766:8766"
+    environment:
+      - AGY_BRIDGE_BACKEND=cli
+      - AGY_BRIDGE_TOKEN=change-me-to-a-long-random-secret
+      - AGY_BRIDGE_CONFIG=/root/.agy-assist-bridge.json
+    volumes:
+      # Must run on the SAME machine where agy CLI and ~/.gemini live
+      - /usr/local/bin/agy:/usr/local/bin/agy:ro
+      - ~/.gemini:/root/.gemini
