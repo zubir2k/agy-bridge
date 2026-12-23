@@ -16,7 +16,7 @@ $Output = Join-Path $BridgeDir "AgyAssistBridge.exe"
 
 $iconArgs = @()
 if (Test-Path $IconPath) {
-    $iconArgs = @("/win32icon:`"$IconPath`"")
+    $iconArgs = @("/win32icon:$IconPath")
 }
 
 & $Csc /nologo /target:winexe /optimize+ `
