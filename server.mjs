@@ -18,7 +18,36 @@ const DEFAULT_CONFIG_PATH = path.join(HOME, ".agy-assist-bridge.json");
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DESKTOP_MODELS = new Set(["flash_lite", "flash", "pro"]);
 const VALID_BACKENDS = new Set(["auto", "desktop", "cli"]);
-const AGY_CLI_EXE = process.env.AGY_CLI_EXE || (process.platform === "win32" ? "agy.exe" : "agy");
+
+function resolveCliExe() {
+  if (process.env.AGY_CLI_EXE) return process.env.AGY_CLI_EXE;
+  if (process.platform === "win32") return "agy.exe";
+  const candidates = [
+    path.join(HOME, ".local", "bin", "agy"),
+    path.join(HOME, ".antigravity", "bin", "agy"),
+    "/opt/homebrew/bin/agy",
+    "/usr/local/bin/agy",
+  ];
+  return candidates.find((p) => fs.existsSync(p)) || "agy";
+}
+
+function resolveLsExe() {
+  if (process.env.AGY_DESKTOP_LS_EXE) return process.env.AGY_DESKTOP_LS_EXE;
+  if (process.platform === "darwin") {
+    const macCandidates = [
+      "/Applications/Antigravity.app/Contents/Resources/bin/language_server",
+      "/Applications/Antigravity.app/Contents/Resources/app/extensions/antigravity/bin/language_server_macos_arm",
+      "/Applications/Antigravity.app/Contents/Resources/app/extensions/antigravity/bin/language_server_macos",
+    ];
+    return macCandidates.find((p) => fs.existsSync(p)) || macCandidates[0];
+  }
+  if (process.platform === "linux") {
+    return "/usr/share/antigravity/resources/bin/language_server";
+  }
+  return path.join(HOME, "AppData", "Local", "Programs", "antigravity", "resources", "bin", "language_server.exe");
+}
+
+const AGY_CLI_EXE = resolveCliExe();
 
 let cachedCliModels = null;
 let cachedCliModelsAt = 0;
@@ -129,9 +158,7 @@ const BRAIN_DIR =
   process.env.AGY_DESKTOP_BRAIN || path.join(HOME, ".gemini", "antigravity", "brain");
 const DAEMON_DIR =
   process.env.AGY_DESKTOP_DAEMON || path.join(HOME, ".gemini", "antigravity", "daemon");
-const LS_EXE =
-  process.env.AGY_DESKTOP_LS_EXE ||
-  path.join(HOME, "AppData", "Local", "Programs", "antigravity", "resources", "bin", "language_server.exe");
+const LS_EXE = resolveLsExe();
 
 // Optional in-memory HA conversation_id -> AGY conversation UUID map when reuse_conversation is enabled.
 const sessionMap = new Map();

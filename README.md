@@ -17,7 +17,14 @@ Local HTTP bridge connecting [Home Assistant Antigravity Assist](https://github.
    - **Reset Bearer Token**
 4. Allow inbound TCP port `8766` in Windows Firewall from your Home Assistant IP.
 
-## Option B: Docker (`ghcr.io/zubir2k/agy-bridge`) for `agy` CLI
+## Option B: macOS Menu Bar App (`AgyAssistBridge-macos.dmg`)
+
+1. Download `AgyAssistBridge-macos.dmg` from [GitHub Releases](https://github.com/zubir2k/agy-bridge/releases/) (requires Node.js 18+ installed via Homebrew or `nodejs.org`).
+2. Open the `.dmg` and drag **Antigravity Assist Bridge** (`AgyAssistBridge.app`) into **Applications**.
+3. On first launch, if macOS Gatekeeper warns about an unsigned developer, right-click `AgyAssistBridge.app` → **Open** (or run `xattr -cr /Applications/AgyAssistBridge.app`).
+4. Click the **A** icon in your macOS menu bar to copy the **Bridge URL & Token**.
+
+## Option C: Docker (`ghcr.io/zubir2k/agy-bridge`) for `agy` CLI
 
 > [!IMPORTANT]
 > The container **must** be deployed on the **same host** where `agy` CLI and `~/.gemini` live, mounting the binary and state directory into the container.

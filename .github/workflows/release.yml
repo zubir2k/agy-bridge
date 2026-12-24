@@ -1,4 +1,4 @@
-name: Release (Windows EXE & Docker)
+name: Release (Windows EXE, macOS DMG & Docker)
 
 on:
   release:
@@ -32,6 +32,28 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: AgyAssistBridge-windows.zip
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build AgyAssistBridge-macos.dmg
+        run: |
+          chmod +x ./build-dmg.sh
+          ./build-dmg.sh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AgyAssistBridge-macos
+          path: AgyAssistBridge-macos.dmg
+
+      - name: Attach to release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: AgyAssistBridge-macos.dmg
 
   build-docker:
     runs-on: ubuntu-latest
