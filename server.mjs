@@ -51,6 +51,8 @@ const AGY_CLI_EXE = resolveCliExe();
 
 let cachedCliModels = null;
 let cachedCliModelsAt = 0;
+let cachedUsage = null;
+let cachedUsageAt = 0;
 
 function parseArgs(argv) {
   const args = { resetToken: false, port: null };
@@ -602,6 +604,39 @@ async function handleGenerateImage(payload) {
   };
 }
 
+async function getQuotaUsage(refresh = false) {
+  if (!refresh && cachedUsage && Date.now() - cachedUsageAt < 300000) {
+    return { ...cachedUsage, cached: true };
+  }
+  const r = await runCliProcess(["usage", "--json"], 10000);
+  if (r.code !== 0 && !r.out.trim()) {
+    throw new Error(`agy usage failed (code=${r.code}): ${r.err.trim().slice(0, 200)}`);
+  }
+  const raw = JSON.parse(r.out.trim());
+  const groups = raw?.command?.data?.groups || [];
+  const buckets = {};
+  for (const g of groups) {
+    for (const b of g.buckets || []) {
+      const id = String(b.id || "");
+      if (!id) continue;
+      const frac = Number(b.remaining_fraction);
+      buckets[id] = {
+        id,
+        group: g.name,
+        name: b.name,
+        window: b.window,
+        remaining_percent: Number.isFinite(frac) ? Math.round(frac * 1000) / 10 : null,
+        reset_time: b.reset_time || null,
+        description: b.description || null,
+      };
+    }
+  }
+  const out = { ok: true, cached: false, buckets };
+  cachedUsage = out;
+  cachedUsageAt = Date.now();
+  return out;
+}
+
 const server = http.createServer(async (req, res) => {
   const urlPath = (req.url || "").split("?")[0];
 
@@ -631,6 +666,16 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && urlPath === "/v1/models") {
     const models = await getAvailableModels();
     return sendJson(res, 200, { models });
+  }
+
+  if (req.method === "GET" && urlPath === "/v1/usage") {
+    try {
+      const refresh = (req.url || "").includes("refresh=true");
+      const usage = await getQuotaUsage(refresh);
+      return sendJson(res, 200, usage);
+    } catch (err) {
+      return sendJson(res, 502, { ok: false, error: err.message });
+    }
   }
 
   if (req.method === "POST" && urlPath === "/v1/assist") {
